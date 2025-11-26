@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <title>Простой счётчик</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no" />
+  <style>
+    /* Фон всей страницы: линейный градиент */
+    :root {
+      --bg-start: #6a11cb;
+      --bg-end: #2575fc;
+      --button-start: #ff8c00;
+      --button-end: #ffd700;
+      --button-contrast: #ffffff;
+      --panel-bg: rgba(255, 255, 255, 0.85);
+    }
+
+    html, body {
+      height: 100%;
+      margin: 0;
+    }
+
+    body {
+      /* линейный градиент фона страницы */
+      background: linear-gradient(135deg, var(--bg-start), var(--bg-end));
+      font-family: Arial, Helvetica, sans-serif;
+      display: grid;
+      place-items: center; /* центровка контента по вертикали и горизонтали */
+      min-height: 100vh;
+    }
+
+    /* Контейнер приложения */
+    .counter-app {
+      text-align: center;
+      padding: 24px;
+      border-radius: 12px;
+      background: rgba(255, 255, 255, 0.75);
+      box-shadow: 0 8px 24px rgba(0,0,0,0.15);
+      backdrop-filter: saturate(1.2) blur(1px);
+      width: min(90vw, 420px);
+    }
+
+    /* Окошко результата */
+    #result {
+      font-size: 64px;
+      font-weight: 700;
+      margin: 16px 0 8px;
+      padding: 16px 28px;
+      border-radius: 12px;
+      display: inline-block;
+      min-width: 180px;
+      /* Цвет фона по значению будет меняться через JS */
+      color: #1a1a1a;
+      border: 2px solid rgba(0,0,0,0.05);
+    }
+
+    /* Контейнер кнопок */
+    .controls {
+      display: inline-flex;
+      gap: 16px;
+      align-items: center;
+      justify-content: center;
+      margin: 8px 0 12px;
+    }
+
+    /* Кнопки: радиальное скругление по 5px и градиент фона */
+    .btn {
+      appearance: none;
+      border: none;
+      padding: 14px 22px;
+      font-size: 18px;
+      font-weight: 700;
+      border-radius: 5px;
+      color: var(--button-contrast);
+      cursor: pointer;
+      /* градиентный фон кнопки */
+      background: linear-gradient(135deg, var(--button-start), var(--button-end));
+      box-shadow: 0 4px 8px rgba(0,0,0,0.15);
+      transition: transform 0.08s ease, opacity 0.2s ease;
+    }
+
+    .btn:active {
+      transform: translateY(1px);
+    }
+
+    .btn:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+      transform: none;
+    }
+
+    /* Подпись экстремального значения */
+    .extreme-note {
+      margin-top: 10px;
+      font-size: 14px;
+      color: #333;
+      min-height: 18px;
+    }
+
+    /* Цвет фона окна результата будет установлен через inline стиль/класс */
+    .bg-positive { background: #ffd54f; }   /* желтый при положительных значениях */
+    .bg-negative { background: #a5d6a7; }   /* зелёный при отрицательных значениях */
+    .bg-zero { background: #f44336; }       /* красный при нуле */
+
+    /* Мобильная адаптация */
+    @media (max-width: 420px) {
+      #result { font-size: 52px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="counter-app" aria-label="Простой счётчик с двумя кнопками">
+    <div class="controls" aria-label="Кнопки управления счётчиком">
+      <button id="minusBtn" class="btn" type="button" aria-label="Уменьшить на единицу">минус</button>
+      <button id="plusBtn" class="btn" type="button" aria-label="Увеличить на единицу">плюс</button>
+    </div>
+
+    <div id="result" role="status" aria-live="polite" class="bg-zero">0</div>
+
+    <div class="extreme-note" id="extremeNote" aria-live="polite"></div>
+  </div>
+
+  <script>
+    // Простой счётчик
+    let value = 0;
+    const minLimit = -10;
+    const maxLimit = 10;
+
+    const minusBtn = document.getElementById('minusBtn');
+    const plusBtn  = document.getElementById('plusBtn');
+    const resultEl = document.getElementById('result');
+    const extremeNoteEl = document.getElementById('extremeNote');
+
+    // Обновление визуального состояния результата и кнопок
+    function updateUI() {
+      // Обновляем число
+      resultEl.textContent = String(value);
+
+      // Цвет фона окна результата по значению
+      if (value > 0) {
+        resultEl.classList.remove('bg-negative', 'bg-zero');
+        resultEl.classList.add('bg-positive');
+      } else if (value < 0) {
+        resultEl.classList.remove('bg-positive', 'bg-zero');
+        resultEl.classList.add('bg-negative');
+      } else { // 0
+        resultEl.classList.remove('bg-positive', 'bg-negative');
+        resultEl.classList.add('bg-zero');
+      }
+
+      // Кнопки становятся неактивны на достижении ±10
+      plusBtn.disabled  = (value >= maxLimit);
+      minusBtn.disabled = (value <= minLimit);
+
+      // Сообщение об экстремальном значении
+      if (value === maxLimit || value === minLimit) {
+        extremeNoteEl.textContent = 'вы достигли экстремального значения';
+      } else {
+        extremeNoteEl.textContent = '';
+      }
+    }
+
+    // Обработчики кликов
+    plusBtn.addEventListener('click', () => {
+      if (value < maxLimit) {
+        value += 1;
+        updateUI();
+      }
+    });
+
+    minusBtn.addEventListener('click', () => {
+      if (value > minLimit) {
+        value -= 1;
+        updateUI();
+      }
+    });
+
+    // Инициализация состояния
+    updateUI();
+  </script>
+</body>
+</html>
